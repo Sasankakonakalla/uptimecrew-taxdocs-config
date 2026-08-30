@@ -1,0 +1,92 @@
+# argocd/applicationsets/taxdocs-api-envs.yaml
+# Templates one Application per env. The list generator drives
+# (env, overlay, namespace) tuples; the inner clusters generator
+# scopes the fleet to the registered local k3d cluster. Adding a
+# new env (e.g. canary) is a one-line entry in the elements list.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: taxdocs-api-envs
+  namespace: argocd
+spec:
+  # If an env falls out of the matrix, KEEP the existing
+  # Application + workload running. A human re-reviews before any
+  # teardown. The default (delete) is the wrong default for prod.
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+
+  generators:
+    # Simple list generator - one Application per env
+    # The matrix generator with cluster selector is shown in comments below
+    # for when this ApplicationSet scales to multiple clusters.
+    - list:
+        elements:
+          - env: dev
+            overlay: overlays/dev
+            namespace: taxdocs-dev
+            wave: "0"
+            server: https://kubernetes.default.svc
+          - env: staging
+            overlay: overlays/staging
+            namespace: taxdocs-staging
+            wave: "1"
+            server: https://kubernetes.default.svc
+          - env: prod
+            overlay: overlays/prod
+            namespace: taxdocs-prod
+            wave: "2"
+            server: https://kubernetes.default.svc
+    
+    # Matrix generator (for multi-cluster):
+    # - matrix:
+    #     generators:
+    #       - list:
+    #           elements: [... as above without server ...]
+    #       - clusters:
+    #           selector:
+    #             matchLabels:
+    #               uptimecrew.example.internal/tier: workload
+
+  template:
+    metadata:
+      # Application names MUST be unique; compose from the params.
+      name: taxdocs-api-{{env}}
+      namespace: argocd
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+      annotations:
+        # Sync-wave on the generated Application orders the
+        # cross-env promotion: dev syncs first, staging second,
+        # prod third. Within a single Application, sync-wave
+        # annotations on individual resources (Namespace before
+        # Deployment) live in the Kustomize overlay.
+        argocd.argoproj.io/sync-wave: "{{wave}}"
+      labels:
+        env: "{{env}}"
+        team: taxdocs
+    spec:
+      project: taxdocs
+      source:
+        repoURL: https://github.com/Sasankakonakalla/uptimecrew-taxdocs-config.git
+        path: "{{overlay}}"
+        targetRevision: w6d2-implementation
+      destination:
+        server: "{{server}}"
+        namespace: "{{namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+          allowEmpty: false
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - PrunePropagationPolicy=foreground
+          - PruneLast=true
+          - ApplyOutOfSyncOnly=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
