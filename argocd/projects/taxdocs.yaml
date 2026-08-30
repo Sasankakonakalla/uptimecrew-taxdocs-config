@@ -1,0 +1,34 @@
+# argocd/projects/taxdocs.yaml
+# AppProject for taxdocs-api (Task 1 - basic version)
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: taxdocs
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: taxdocs-api GitOps project
+
+  # Source repos (will be narrowed in Task 2)
+  sourceRepos:
+    - https://github.com/Sasankakonakalla/uptimecrew-taxdocs-config.git
+
+  # Destinations (will be narrowed in Task 2)
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: taxdocs-dev
+    - server: https://kubernetes.default.svc
+      namespace: taxdocs-staging
+    - server: https://kubernetes.default.svc
+      namespace: taxdocs-prod
+
+  # Cluster resources whitelist (will be set to [] in Task 2)
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
+
+  # Namespace resources whitelist (will be narrowed in Task 2)
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'
