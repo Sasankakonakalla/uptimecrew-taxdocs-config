@@ -69,7 +69,7 @@ spec:
       source:
         repoURL: https://github.com/Sasankakonakalla/uptimecrew-taxdocs-config.git
         path: "{{overlay}}"
-        targetRevision: w6d2-implementation
+        targetRevision: main
       destination:
         server: "{{server}}"
         namespace: "{{namespace}}"
