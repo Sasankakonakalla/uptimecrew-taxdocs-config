@@ -1,0 +1,24 @@
+# manifests/30-taxdocs-api.configmap.yaml - non-secret env.
+# Plain key/value pairs. Hostnames are the in-cluster DNS names
+# (..svc.cluster.local) and resolve to the matching
+# Services. Anything sensitive (passwords, API keys) belongs in the
+# Secret, never here.
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: taxdocs-api-config
+  namespace: taxdocs-dev
+  labels:
+    app.kubernetes.io/name: taxdocs-api
+data:
+  SPRING_PROFILES_ACTIVE:         k8s
+  LOGGING_LEVEL_ROOT:             INFO
+  SERVER_PORT:                    "8080"
+  SPRING_DATASOURCE_URL:          jdbc:postgresql://postgres.taxdocs-dev.svc.cluster.local:5432/taxdocs_dev
+  SPRING_DATASOURCE_USERNAME:     taxdocs_dev
+  SPRING_DATA_REDIS_HOST:         redis.taxdocs-dev.svc.cluster.local
+  SPRING_DATA_REDIS_PORT:         "6379"
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka.taxdocs-dev.svc.cluster.local:9092
+  OTEL_EXPORTER_OTLP_ENDPOINT:    http://otelcol.taxdocs-dev.svc.cluster.local:4317
+  OTEL_SERVICE_NAME:              taxdocs-api

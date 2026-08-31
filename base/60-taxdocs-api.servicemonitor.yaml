@@ -1,0 +1,29 @@
+# manifests/observability/taxdocs-api-servicemonitor.yaml
+#
+# ServiceMonitor tells the Prometheus Operator to scrape /actuator/prometheus
+# from every Pod backing the taxdocs-api Service.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: taxdocs-api
+  namespace: taxdocs-dev
+  labels:
+    # CRITICAL: must match prometheus CR's serviceMonitorSelector
+    release: kube-prometheus-stack
+    app.kubernetes.io/name: taxdocs-api
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: taxdocs-api
+  namespaceSelector:
+    matchNames: [taxdocs-dev]
+  endpoints:
+    - port: http                         # Service port NAME, not number
+      path: /actuator/prometheus
+      interval: 15s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        # Drop high-cardinality exception labels
+        - sourceLabels: [__name__, exception]
+          regex: "http_server_requests_seconds.*;.+"
+          action: drop

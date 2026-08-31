@@ -1,0 +1,46 @@
+# overlays/prod/kustomization.yaml
+# Production overlay for taxdocs-api
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Base manifests from W5D3
+resources:
+  - ../../base
+
+# Production namespace
+namespace: taxdocs-prod
+
+# Sync-wave annotations: resources land in wave 2
+commonAnnotations:
+  argocd.argoproj.io/sync-wave: "2"
+
+# Image tag (will be rewritten by CI bump-config workflow)
+images:
+  - name: uptimecrew/taxdocs-api
+    newName: 000000000000.dkr.ecr.us-east-1.localhost.localstack.cloud:4566/uptimecrew/taxdocs-api
+    newTag: main
+
+# Production replica count
+replicas:
+  - name: taxdocs-api
+    count: 3
+
+# Production-specific ConfigMap patches
+patches:
+  - target:
+      kind: ConfigMap
+      name: taxdocs-api-config
+    patch: |-
+      - op: replace
+        path: /data/SPRING_PROFILES_ACTIVE
+        value: prod
+      - op: replace
+        path: /data/LOG_LEVEL
+        value: WARN
+  # Namespace sync wave annotation (lands before other resources)
+  - target:
+      kind: Namespace
+    patch: |-
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "-1"
