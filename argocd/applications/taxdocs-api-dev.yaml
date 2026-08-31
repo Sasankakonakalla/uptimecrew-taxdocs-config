@@ -1,0 +1,42 @@
+# argocd/applications/taxdocs-api-dev.yaml
+# Dev Application for taxdocs-api
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: taxdocs-api-dev
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    env: dev
+    team: taxdocs
+spec:
+  # Project reference - NEVER use "default"
+  project: taxdocs
+
+  source:
+    repoURL: https://github.com/Sasankakonakalla/uptimecrew-taxdocs-config.git
+    path: overlays/dev
+    targetRevision: main
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: taxdocs-dev
+
+  syncPolicy:
+    automated:
+      prune: true       # Remove resources deleted from Git
+      selfHeal: true    # Revert drift from kubectl edit
+      allowEmpty: false # Never sync empty manifest set
+    syncOptions:
+      - CreateNamespace=true      # Create namespace if missing
+      - ServerSideApply=true      # Avoids 256 kB annotation limit
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true            # Workloads pruned AFTER dependencies
+      - ApplyOutOfSyncOnly=true   # Skip already-converged resources
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
